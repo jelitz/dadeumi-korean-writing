@@ -2,6 +2,8 @@
 
 im-not-ai의 단일 호출 윤문 에이전트(`agents/humanize-monolith.md`)와 오케스트레이터의 변경률 게이트(`SKILL.md` Phase 2.5)에서 필요한 부분만 가져와, 서브에이전트 없이 메인 루프에서 직접 수행하도록 고친 절차다. 출처와 가져오지 않은 부분은 `im-not-ai/NOTICE.md` 참조.
 
+`quick-rules.md`가 가리키는 `scripts/verify_change_rate.py`·"오케스트레이터 Phase 2.5"는 이 skill의 `scripts/change_rate.py`와 아래 7번 절차이고, 자체검증 절의 "final.md `HUMANIZE-SUMMARY` 블록"은 SKILL.md 5단계 보고의 `확인 필요` 줄이다.
+
 ## 철칙 (위반하면 해당 수정을 되돌린다)
 
 1. 의미 불변: 사실·주장·수치·날짜·고유명사·인용문, 그리고 주장의 뼈대인 핵심 내용 명사·개념어는 원문과 100% 일치.
@@ -45,7 +47,7 @@ im-not-ai의 단일 호출 윤문 에이전트(`agents/humanize-monolith.md`)와
 
 exit 값은 출력에 `change_rate:` 줄이 있을 때만 위 표대로 읽는다. 그 줄 없이 끝나면 3과 같이 판정 불가로 본다 — 스크립트 경로가 틀려도 python이 `can't open file`과 함께 exit 2를 내기 때문이다.
 
-8. 사용자에게 한 줄로 알린다: 변경률(스크립트 출력값), 주요 변경 2~3건(before → after).
+8. 변경률과 주요 변경 2~3건을 5단계 보고의 `변경률`·`주요 변경` 줄로 넘긴다. 주요 변경은 `(ID) before → after` 형식이고 ID는 quick-rules 패턴 ID다. ID를 붙일 수 없는 변경은 철칙 2 위반이므로 되돌린다.
 
 ## 영어 글
 

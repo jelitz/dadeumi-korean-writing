@@ -4,8 +4,25 @@
 
 ## [Unreleased]
 
+## [1.3.0]
+
+### Added
+
+- SKILL.md "화면 문구 (UI 문자열)" 절과 0절의 `화면 문구` 등급: 앱·웹 화면에 표시되는 문구(버튼 라벨, 에러·빈 상태·토스트, 권한·약관·금액 안내)를 쓰거나 고쳐 달라는 요청을 문구 수집 → 원칙별 점검 → 제안표 → 승인한 항목만 반영 순서로 처리한다. 문서형 1·2단계와 변경률 게이트는 쓰지 않는다. 기능을 구현하면서 쓰는 화면 문자열은 대상이 아니다.
+- `references/toss-harness/`: toss/apps-in-toss-harness(BSD-3-Clause)의 ux-writing skill을 고친 `ux-writing.md`(문구 원칙·before/after 예시), quality bar의 판정 규칙과 G6 카피 표를 옮긴 `copy-criteria.md`, 라이선스 전문, `NOTICE.md`.
+- SKILL.md "사용자가 쓴 글 다듬기" 절: 사용자가 이미 쓴 글을 다듬어 달라는 요청은 원문의 목차를 점검하고, 고칠 곳을 제안표(원문·제안·근거·바뀐 점)로 보인 뒤 사용자가 고른 항목만 반영한다. 변경이 15건을 넘으면 근거별 건수 요약을 먼저 보이고 전체 표는 `pw-changes.md`로 남긴다.
+- SKILL.md "차단 규칙" 절: 어기면 결과를 내놓지 않는 규칙 6개를 한곳에 모았다. 나머지 원칙은 권장이다.
+- evals: `pos-ux-pasted`, `pos-ux-code`(scaffold 스크립트로 샘플 화면 파일을 만든다), `pos-user-text-polish`, `pos-full-flow-report`, `neg-ui-feature-impl` 5건과 `pos-slack-announce`의 `no-ux-read` grader. `.gitattributes`로 `*.sh`를 LF로 고정했다.
+
 ### Changed
 
+- SKILL.md 4단계: 다섯 축마다 통과 / 조정 필요(건수) / 해당 없음을 정하고, 사용자 보고에는 조정한 축과 건수 한 줄만 싣는다.
+- SKILL.md 5단계: 최종본 아래 보고를 `유형·독자` / `변경률` / `주요 변경` / `4단계` / `확인 필요` 다섯 줄로 고정했다. 주요 변경에는 quick-rules 패턴 ID를 붙이고, `확인 필요`는 0건이어도 적는다.
+- `references/03-humanize.md`: 8번 절차를 5단계 보고로 넘기는 것으로 바꾸고, quick-rules가 가리키는 스크립트와 요약 블록이 이 skill의 무엇에 해당하는지 적었다.
+- SKILL.md description과 0절 "대상이 아닌 것": 이미 쓴 글 다듬기와 화면 문구를 넣고, 필드 값 예외를 이슈 트래커 같은 도구의 필드 값으로 좁혔다.
+- 라이선스 표기를 `MIT AND BSD-3-Clause`로 바꿨다(plugin.json, SKILL.md). plugin.json·marketplace.json·openai.yaml 설명에 화면 문구를 넣고 버전을 1.3.0으로 올렸다.
+- GitHub Actions `eval.yml`: 실행을 두 단계로 나눴다. 단계 A는 trigger·ux 태그 14건을 scaffold와 함께, 단계 B는 flow 태그 2건을 Bash·Write를 허용해 돌린다. 비용 상한은 합계 16 USD다.
+- README: 흐름 절에 화면 문구 등급과 사용자 글 다듬기, 5단계 보고 형식을 넣고, 파일 구성과 출처와 라이선스 절을 갱신했다.
 - README: 첫 화면에 배지·바로가기·전후 비교 한 줄·빠른 시작을 두고, 도구별 설치·예시 전문·hook 설정은 접기로 바꿨다. 영문 요약은 맨 아래로 옮겼다. 설명 문장과 수치·링크·명령은 그대로다.
 
 ## [1.2.0] - 2026-10-27
@@ -61,7 +78,8 @@
 
 - 첫 공개: `dadeumi` skill(문서 유형 정하기 → 정보 구조 만들기 → AI 말투 제거 → 문장 다듬기), 변경률 게이트 `scripts/change_rate.py`, 게시 전 확인 hook `hooks/dadeumi-gate.js`.
 
-[Unreleased]: https://github.com/jelitz/dadeumi-korean-writing/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/jelitz/dadeumi-korean-writing/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/jelitz/dadeumi-korean-writing/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/jelitz/dadeumi-korean-writing/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/jelitz/dadeumi-korean-writing/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/jelitz/dadeumi-korean-writing/compare/c010690...v1.1.0

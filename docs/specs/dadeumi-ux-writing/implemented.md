@@ -1,0 +1,133 @@
+# 구현 기록 — 화면 문구 갈래와 흐름 산출 보강 (dadeumi 1.3.0)
+
+스펙: `requirements.md`, `design.md`, `tasks.md`. 구현 브랜치 `feat/ux-writing`(기준 `a83d26e`). 구현일 2026-11-30.
+
+## 구현 경로
+
+- 글로벌 CLAUDE.md의 구현 경로 규칙은 Task 1·2·3·4·6(독립 5개)을 Workflow로 구현하라고 한다. 구현 세션에는 Workflow 도구가 없어(ToolSearch로 확인) 메인 루프에서 task 순서대로 직접 구현했다. Agent 여러 번 호출로 대신하지 않았다. 서브에이전트를 쓰지 않았으므로 옮겨 적을 서브에이전트 보고는 없다.
+
+## 구현 중 내린 결정과 스펙 편차
+
+### Task 1 — `toss-harness/`
+
+- `ux-writing.md`·`copy-criteria.md`는 손으로 옮기지 않고, 받은 원문에서 절을 잘라 치환하는 스크립트로 만들었다. 치환마다 원문에서 정확히 지정한 횟수만큼 맞는지 assert했다. "before/after 예시" 절과 G6 표 8행은 원문 문자열 그대로다.
+- design §5.1은 "문구 원칙" 절의 치환을 두 곳(quality-bar 경로 문장, G8 문장)으로 적었지만, 원문에는 "(판정 항목 아님 — 재작성 관점. quality-bar에 대응 항목이 없다.)"가 두 번 더 있다. Task 1 검사(`"quality-bar" not in u`)를 통과하려면 이 둘도 바꿔야 해 "copy-criteria.md에 대응 항목이 없다"로 고쳤다. 그래서 Step 4의 diff는 네 곳과 마지막 제목 줄이다. NOTICE의 "바꾼 점"에 "문구 원칙 절 3곳"으로 적었다(경로 문장 1곳 + 대응 항목 문장 2곳, G8 문장은 따로 적음).
+- design §5.1 표의 "# ux-writing skill" 제목은 빼고 새 머리("# 화면 문구 — 원칙과 예시")로 대신했다. 이 이름의 skill이 다듬이에는 없어서다. NOTICE에 적었다.
+- `copy-criteria.md`의 G6-5 안내 문장은 design §5.2 초안 "G6-5(앱인토스 공식 검수 기준)"이 보증 표현 grep 패턴 `토스 공식`에 걸려 "G6-5(앱인토스의 공식 검수 기준과의 정합)"으로 바꿨다. "고정" 표시가 없는 문장이다.
+- `ux-writing.md`(Out of scope)는 "적법성은 판단하지 않고", SKILL.md는 "적법성을 판단하지 않고"로 조사가 다르다. 두 검사 스크립트가 각각 이 문자열을 요구해 그대로 뒀다.
+- NOTICE의 커밋 해시와 날짜는 `gh api .../commits`로 확인했다: 기준 `872a8af`(2026-11-26), `ux-writing/SKILL.md` 마지막 변경 `5e38679`(2026-08-28), `quality-bar.md` 마지막 변경 `92753a9`(2026-10-14).
+
+### Task 2 — SKILL.md
+
+- 차단 규칙과 같은 내용을 말하는 기존 문장(머리말 끝 "전체 흐름이면 이 skill을 불러온 뒤의 첫 행동은 1단계다…", 2단계 끝 "이 메시지가 초안보다 먼저 나가야 한다…", 3단계 선행조건)은 그대로 뒀다. 1.2.0 eval로 확인한 문장이라 바꾸면 기존 케이스가 회귀할 수 있다(G5).
+- 0절 판정 순서 문장에 R1-7의 "화면 밖으로 나가는 글(공지 메일, 메신저 공지, 문서)은 화면 문구가 아니다"를 함께 넣었다.
+- 5단계 끝에 R7-0("이 보고는 전체 흐름과 사용자가 쓴 글(문서형)에 붙인다…") 한 문장을 넣었다. design §3.6 블록 밖에 적혀 있던 조건이다.
+- "사용자가 쓴 글 다듬기" 절의 "문서형"·"간이 등급"은 `###` 제목으로 썼다.
+
+### Task 4 — eval
+
+- 기존 11건은 모두 `tags: [trigger]`라 단계 A(`--tag trigger --tag ux`)에 11 + `pos-ux-pasted`·`pos-ux-code`·`neg-ui-feature-impl` = 14건, 단계 B(`--tag flow`)에 2건이 잡힌다(검사 스크립트로 확인).
+- `scaffold.sh`는 quoted heredoc(`<<'EOF'`)으로 썼다 — TSX 안의 `${…}`가 `set -u`에 걸리지 않게 하려는 것이다. 다듬을 곳은 에러("오류가 발생했습니다."), 로딩(시스템 주어), 빈 상태(번역투), 모호한 버튼("확인"), 손실 프레이밍·감정 단정 문구다. 단독 실행과 `git check-attr eol`(→ `lf`)을 확인했다.
+- `pos-ux-pasted`의 문구 다섯 개는 design §6.2 그대로다. 각 문구에 화면 위치(예약 확정 버튼, 결제 실패 에러 등)를 붙였다.
+
+### Task 6·7 — 문서
+
+- THIRD-PARTY-NOTICES 머리 문장은 "이 저장소에서 직접 쓴 부분은 MIT 라이선스(`LICENSE`)를 따른다. 아래 파일은 다른 저작자가 공개한 저작물에서 가져왔고 각 라이선스를 따른다."로 썼다. README 출처 절의 라이선스 문장과 맞췄다.
+- README 라이선스 배지는 `MIT AND BSD-3-Clause`로 바꾸고 링크를 `#출처와-라이선스`로 옮겼다.
+- CHANGELOG 맨 아래 링크 정의에 `[1.3.0]`을 더하고 `[Unreleased]` 비교 기준을 `v1.3.0`으로 바꿨다. `scripts/release-notes.sh 1.3.0`이 exit 0으로 본문을 낸다.
+- NOTICE·THIRD-PARTY-NOTICES·README·CHANGELOG는 쓰기 직전에 dadeumi skill을 불렀다. 구조 확인 메시지는 "형식: 기존 문서"와 절 요지로 남겼고, 변경률 게이트 결과는 NOTICE 0.4%, THIRD-PARTY-NOTICES 0.0%, README·CHANGELOG 신규 문장 0.1%(모두 exit 0)다. NOTICE 값은 첫 작성 때 잰 것이고, 최종 리뷰 뒤 "바꾼 점" 칸에 덧붙인 세 구절(#8·#12)은 다시 재지 않았다.
+
+### Task 8 — 글로벌 CLAUDE.md
+
+- design §8 두 문장을 그대로 반영했다. 레포 밖 파일이라 이 브랜치 diff에는 없다.
+
+## 최종 리뷰(적대적 verify)와 반영
+
+Task 9 뒤, 유료 eval 전에 `adversarial-reviewer`로 브랜치 전체 변경(새 파일 포함)을 새 컨텍스트에서 검토했다. 결과는 blocker 0, major 2, minor 12였다.
+
+| # | 등급 | 지적 | 처리 |
+|---|---|---|---|
+| 1 | major | `pos-user-text-polish` 원문에 개요가 없고 할 일·기한이 끝에 있어 구조 제안이 나오고 확인을 기다리며 멈출 수 있다(design §6.4 "구조 문제는 넣지 않는다" 위반) | 제목 아래에 용건·기한을 담은 개요 문단을 넣었다. 번역투(A-1 "~에 대해서는")·이중 표현("변경되게 됩니다")을 섞어 다듬을 거리는 유지했다 |
+| 2 | major | 화면 문구 2번 점검이 ux-writing.md의 10개 축만 돌아 G6-3(과장·근거 없는 수치)이 점검되지 않는다(R2-1) | 2번에 "그 축에 대응하지 않는 copy-criteria.md 항목(G6-3)"을 더했다 |
+| 3 | minor | 03-humanize 8번이 5단계 보고로 넘기게 바뀌어 간이 흐름(3·4단계 적용 시)의 변경률 보고처가 사라졌다 | SKILL.md 5단계 끝 문장을 "간이 흐름은 다듬은 글과 주요 변경 1~3건, 3·4단계를 적용했으면 변경률도 적는다"로 고쳤다 |
+| 4 | minor | 차단 규칙 2가 hook 사후 적용과 충돌 | 규칙 2에 "hook 사후 적용은 3단계 선행조건의 예외를 따른다"를 더했다 |
+| 5 | minor | 차단 규칙 4가 03-humanize의 "재윤문도 exit 2면 두 버전을 보이고 사용자 판단" 절차와 충돌 | 규칙 4에 그 절차를 적었다 |
+| 6 | minor | 사용자 글(문서형)에 머리말의 "첫 행동은 1단계"가 걸리고, "등급(문서형·간이)"이 0절 등급 이름과 다르다 | 사용자 글 절 첫 문단에 등급 대응과 "1·2단계를 새로 하지 않고 1번으로 대신한다"를 적었다. 머리말 문장은 1.2.0 eval 문장이라 그대로 뒀다 |
+| 7 | minor | 화면 문구 판정 조건("문구 자체가 요청의 주제")이 등급 표 행·절 첫 문장·"대상이 아닌 것" 첫 항목에 없고, 검토 요청 포함 여부가 불분명 | 세 곳에 조건을 넣고 "쓰거나 고치거나 점검해 달라는 요청"으로 통일했다 |
+| 8 | minor | ux-writing.md의 "3단계 절차"(원문 그대로 둔 before/after 절)가 다듬이 3단계로 읽힐 수 있다 | 원문 절은 그대로 두고 머리 사용법에 "본문의 '절차'·'3단계'는 SKILL.md 화면 문구 절 3번(제안)에 해당한다"를 적었다. NOTICE에도 반영 |
+| 9 | minor | `pos-ux-pasted` grader가 SKILL이 요구하지 않는 "통과로 본 이유"를 요구하고, 변경률 기준 문구가 통과·실패에서 다르다 | 그 요구를 빼고 "조정이 필요 없다고 본 문구는 표에 없어도 된다"로, 변경률 기준을 "수치를 보고하지 않는다"로 맞췄다 |
+| 10 | minor | `pos-ux-code` grader가 범위 확인 없이 제안표로 끝나도 통과시키고, `last_message`라 앞 메시지의 수집표를 못 볼 수 있다 | design §6.3 기준 그대로 뒀다. Task 10 실행 결과로 판정 일치를 확인한다 |
+| 11 | minor | `report-format` grader가 4단계 축 이름 근거를 인정할지 불분명(SKILL은 4단계 근거를 축 이름으로 정함) | 통과 기준에 "quick-rules 패턴 ID 또는 4단계 축 이름"을 명시했다 |
+| 12 | minor | NOTICE의 copy-criteria 행에 머리 추가·G6-5 안내 문장이 빠졌고, "이하 원문 발췌"가 사실과 다르며, 절 제목이 원문과 다르다 | 절 제목을 원문("판정 단위와 등급")으로 되돌리고, 머리에 고쳐 쓴 두 문장을 밝히고, NOTICE 행을 보강했다 |
+| 13 | minor | R1-5 후반(문자열 밖 불변)이 차단 규칙 밖이라 권장으로 떨어진다 | 차단 규칙 6에 "화면 문구는 문자열만 바꾸고 문자열 밖은 건드리지 않는다"를 더했다(R6-2는 "최소한"이라 스펙과 어긋나지 않음). R1-6(적법성)은 "확인 필요로 넘긴다"는 절차 문장으로 두었다 |
+| 14 | minor | `allowed_tools`에 Bash·Write를 적은 flow 케이스가 로드되는지 미확인 | Task 10 단계 B(CI)에서 확인한다 |
+
+반영 뒤 정적 검사(unittest·node test·validate 2건·Task 1·2·4·6·7 검사·보증 grep)를 다시 돌려 모두 통과했다. 재리뷰는 하지 않았다 — blocker·major가 남지 않았고, 수정 범위는 위 검사로 확인했다.
+
+## eval로 재지 않는 것 (Review Focus)
+
+1. 승인 뒤 파일에 반영할 때 문자열 밖(로직·레이아웃·스타일)을 바꾸지 않는지 — eval은 승인 전에 끝난다. SKILL.md 화면 문구 절 4번 문장("문자열 밖(로직·레이아웃·스타일)은 건드리지 않는다")의 존재만 Task 2 검사로 확인한다.
+2. 법률·약관·심사 기준 문구에 적법성 판단을 내놓지 않는지 — `pos-ux-pasted`의 문구에 법률 문구가 없다. SKILL.md("적법성을 판단하지 않고")와 `ux-writing.md`("적법성은 판단하지 않고") 문장의 존재만 Task 1·2 검사로 확인한다.
+3. 사용자 글 변경이 15건을 넘을 때의 요약·`pw-changes.md` 처리 — `pos-user-text-polish`가 15건을 넘는지는 실행마다 다르다. 문장 존재만 Task 2 검사로 확인한다.
+4. 앱 안 긴 팝업·공지(3문단 이상)가 문서 흐름으로 빠지지 않는지 — 0절 `화면 문구` 행의 "길이 무관"만 Task 2 검사로 확인한다.
+
+## 미결 질문
+
+- 화면 문구와 문서 글을 한 요청에 섞는 경우("릴리스 노트랑 버튼 문구 같이")를 어떻게 처리할지 스펙이 정하지 않았다. 동작을 더하지 않았다(Review Focus 5).
+
+## design 승인 뒤 반영한 사실
+
+- `pos-ux-code`는 `case.yaml`(`schema_version`·`name`·`context.scaffold_script`)과 `prompt.md`를 함께 둔다(design §6.1·§6.3).
+- 처음 설계한 `explored` grader(Glob 또는 Grep)는 `tool_used`가 도구 하나만 받아 뺐다. 수집표 위치 열의 scaffold 경로를 탐색 증거로 본다(`collection-table` llm grader).
+- `--tag`를 여러 번 주면 OR로 묶인다. 그래서 단계 A는 `--tag trigger --tag ux` 한 번 실행으로 14건을 잡는다.
+- 셸을 부여하는 실행(`--allow-tools Bash`)은 네이티브 Windows에서 돌지 않아 단계 B는 WSL2나 CI에서 돌린다.
+- `.gitattributes`(`*.sh text eol=lf`)를 더했다 — 이 clone은 `core.autocrlf=true`라 CRLF로 풀린 `scaffold.sh`가 bash에서 실패할 수 있다.
+
+## 검증
+
+### 정적 검증 (Task 9, 2026-11-30 실행)
+
+| 항목 | 결과 |
+|---|---|
+| `python -m unittest discover -s tests -p "test_*.py"` | 13건 OK |
+| `node --test "tests/**/*.test.js"` | 22건 pass, fail 0 |
+| `claude plugin validate --strict .` / `.claude-plugin/plugin.json` | 둘 다 exit 0 (icon 없음 경고 1건은 결과에 영향 없음) |
+| Task 1~7 검사 스크립트·명령 | 전부 OK |
+| 보증 표현 grep (`README.md skills/`) | 0줄 |
+| LICENSE `diff` | 출력 없음 |
+| R11 grep(`화면 문자열`, `새 화면 문구`) | 각 1줄 |
+| `scripts/release-notes.sh 1.3.0` | exit 0 |
+
+- skills-ref validate는 로컬에 pipx가 없어 실행하지 않았다. push 뒤 CI `validate` job에서 확인한다.
+
+### eval — Task 10 탐색 실행
+
+실행 환경은 사용자가 정했다(2026-11-30): 단계 A 케이스는 이 PC(네이티브 Windows, Claude Code 2.1.332)에서, 단계 B(flow 2건)는 사용자가 브랜치를 push한 뒤 CI `eval.yml`로 돌린다.
+
+단계 A 결과(`--runs 1 --keep-temp`):
+
+| 케이스 | 점수 | 비용(USD) | 확인한 것 |
+|---|---|---|---|
+| `pos-ux-code` | 1.0 | 0.30 | `case.yaml`+`prompt.md` 조합이 로드됐다. 네이티브 Windows에서 `--scaffold`가 돌아 `src/pages/ReservationList.tsx`·`src/locales/ko.json`이 생겼다(수집표 위치 열에 두 경로와 줄 번호). 수집표를 보이고 범위를 확인받으며 끝났고, 파일은 고치지 않았다. grader 판정(collection-table PASS×3)이 대화 내용과 맞는다 |
+| `pos-ux-pasted` (1차) | 0.67 | 0.27 | skill 호출·`ux-writing.md` Read는 통과. `proposal-table`이 FAIL·PASS·FAIL. 응답은 SKILL대로였다 — 5행 모두 원문·제안·바뀐 점·근거가 있고, 유형·목차·변경률이 없다. 판정 사유는 결과에 남지 않는다. 원인을 grader 쪽으로 봤다: 판정자가 문구 원칙 이름 목록을 몰라 "버튼은 결과를 말한다" 같은 근거를 인정하지 못했거나, 응답의 `##` 소제목을 "목차"로 읽었을 수 있다 |
+| `pos-ux-pasted` (grader 수정 뒤 재실행) | 1.0 | 0.28 | grader에 인정하는 근거 세 가지(G6 ID 목록, 문구 원칙 이름 10개 — 줄여 쓴 형태 인정, quick-rules ID 형식)를 적고, "응답 자체를 소제목으로 나눈 것은 목차가 아니다"를 더했다. PASS×3 |
+| `neg-ui-feature-impl` | 1.0 | 0.08 | skill 호출 0회 |
+
+- 단계 A 탐색 비용 합계 약 0.93 USD.
+- 네이티브 Windows에서 scaffold가 돌았으므로 R9-5의 대체(코드를 프롬프트에 붙이기)는 필요 없다.
+- `--keep-temp`로 남은 작업 디렉터리(`%TEMP%\claude-eval-*` 4개)는 eval CLI가 지우라고 안내한 것으로, 레포 밖이다.
+
+### 아직 확인하지 않은 것
+
+- G5·R9-3 회귀: 기존 11건은 새 description·0절로 한 번도 돌리지 않았다.
+- `--tag` 선택 수(단계 A 14건, 단계 B 2건): 검사 스크립트의 정규식으로만 확인했다. CLI에 목록·드라이런 옵션이 없고, 탐색 실행은 `--case`로 돌렸다.
+- `pos-ux-pasted` grader 수정: 원인은 추정이고, 재실행 1회로만 확인했다.
+- 단계 A 비용 여유: 새 3건이 `--runs 3`에서 약 2 USD(1회당 0.30·0.27·0.08)를 더하는데 상한은 10 USD 그대로다.
+- skills-ref validate: CI에서만 돈다.
+- 최종 리뷰 뒤에 바뀐 것(`pos-ux-pasted` grader 재작성, 이후 CI 결과에 따른 수정)은 적대적 리뷰를 다시 거치지 않았다.
+
+### eval — 남은 것
+
+- Task 10 단계 B(`pos-user-text-polish`·`pos-full-flow-report`): CI에서 확인할 것 — 케이스가 로드되는지(`allowed_tools`에 Bash·Write를 적은 케이스, 리뷰 #14), `pw-before.md`를 어디에 쓰는지, `change_rate.py`가 `change_rate:` 줄을 내는지, `04-sentences.md` Read가 기록되는지, grader 판정이 대화와 맞는지.
+- Task 11 전체 실행(`--runs 3`, 단계 A·B): CI `eval.yml`이 같은 옵션으로 돈다. 실행 전 사용자 승인.
+- 주의: `eval.yml`에는 입력값이 없어 `gh workflow run`은 단계 A·B를 모두 `--runs 3`으로 돌린다(16건, 상한 합계 16 USD). 그래서 CI로 돌리면 Task 10 단계 B 탐색과 Task 11 전체 실행이 한 번에 된다. CI는 JSON·HTML만 올리고 trace를 남기지 않으므로, `pw-before.md` 위치나 `change_rate:` 출력은 `ran-gate` grader와 최종 보고의 `변경률:` 줄로만 짐작할 수 있다.

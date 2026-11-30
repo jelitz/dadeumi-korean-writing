@@ -1,7 +1,8 @@
 name: eval
 
 # 발동·산출 eval. 저장소 secret ANTHROPIC_API_KEY가 있을 때만 돈다.
-# 케이스마다 Claude를 실제로 실행하므로 비용이 든다 (11케이스 × 3회, 상한 10 USD).
+# 케이스마다 Claude를 실제로 실행하므로 비용이 든다 (16케이스(A 14 · B 2) × 3회, 상한 합계 16 USD).
+# --allow-tools는 실행 전체에 적용되므로 Bash·Write가 필요한 flow 태그 케이스는 단계 B로 따로 돌린다.
 
 on:
   workflow_dispatch:
@@ -38,7 +39,7 @@ jobs:
       - run: npm i -g @anthropic-ai/claude-code
         if: steps.key.outputs.present == 'true'
 
-      - name: claude plugin eval
+      - name: claude plugin eval (A — trigger·ux, no shell)
         if: steps.key.outputs.present == 'true'
         run: |
           mkdir -p evals/results
@@ -49,15 +50,36 @@ jobs:
             --runs 3 \
             --concurrency 4 \
             --threshold 0.8 \
+            --tag trigger --tag ux \
+            --scaffold \
             --max-cost-usd 10 \
-            --json evals/results/ci-result.json \
-            --report evals/results/ci-report.html
+            --json evals/results/ci-result-a.json \
+            --report evals/results/ci-report-a.html
+
+      - name: claude plugin eval (B — flow, Bash·Write)
+        if: ${{ !cancelled() && steps.key.outputs.present == 'true' }}
+        run: |
+          mkdir -p evals/results
+          claude plugin eval . \
+            --trust-plugin \
+            --no-publish \
+            --ablation none \
+            --runs 3 \
+            --concurrency 4 \
+            --threshold 0.8 \
+            --tag flow \
+            --allow-tools Bash Write \
+            --max-cost-usd 6 \
+            --json evals/results/ci-result-b.json \
+            --report evals/results/ci-report-b.html
 
       - uses: actions/upload-artifact@v4
         if: always() && steps.key.outputs.present == 'true'
         with:
           name: eval-results
           path: |
-            evals/results/ci-result.json
-            evals/results/ci-report.html
+            evals/results/ci-result-a.json
+            evals/results/ci-report-a.html
+            evals/results/ci-result-b.json
+            evals/results/ci-report-b.html
           if-no-files-found: ignore
