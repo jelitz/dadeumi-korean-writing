@@ -309,15 +309,15 @@ EOF
 - [x] **Step 3: 단계 B 케이스(Step 1에서 정한 환경).** (CI run 46443336438·46445266691 — `implemented.md` 「eval — CI 실행」) WSL2면 `wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/Users/jsmoon/tmp/dadeumi-korean-writing && claude plugin eval . --trust-plugin --no-publish --ablation none --runs 1 --keep-temp --tag flow --allow-tools Bash Write'`. 확인: `pw-before.md`를 어디에 쓰는가, 그 경로에서 Write·Bash가 허용되는가, `change_rate.py`가 `change_rate:` 줄을 내는가, `04-sentences.md` Read가 기록되는가.
 - [x] **Step 4:** (grader가 아니라 SKILL.md 문서형 3번과 `eval.yml` runner·preflight를 고쳤다) grader가 대화 내용과 다르게 판정하면 grader(또는 프롬프트)를 고치고 그 케이스만 1회 다시 돌린다. 같은 수정이 두 번 실패하면 멈추고 사용자에게 알린다. 결과와 수정 내용을 `implemented.md`에 적는다.
 
-### ✅ Task 11: 전체 실행 (E2E 6) — 실행 전 사용자 승인
+### ⬜ Task 11: 전체 실행 (E2E 6) — 실행 전 사용자 승인
 
 **Depends:** Task 10.
 
 - [x] **Step 1:** (이 PC 1차 2건 미달 → 수정 → CI run 46429721661에서 14건 모두 0.8 이상) 단계 A: `claude plugin eval . --trust-plugin --no-publish --ablation none --runs 3 --concurrency 4 --threshold 0.8 --tag trigger --tag ux --scaffold --max-cost-usd 10 --json evals/results/local-a.json`. 기대: 14건이 잡히고 전부 0.8 이상, exit 0. 기존 11건이 하나라도 0.8 밑이면 기준선 `tests/eval/baseline-c010690.json`(11/11 통과)에서 회귀한 것이다(G5) — 원인을 찾기 전에는 다음 단계로 가지 않는다.
-- [x] **Step 2:** (CI run 46445266691, 2건 모두 0.83) 단계 B(Task 10에서 정한 환경): `--tag flow --allow-tools Bash Write --max-cost-usd 6 --json evals/results/local-b.json`, 나머지 옵션은 Step 1과 같다. 기대: 2건이 잡히고 전부 0.8 이상.
+- [ ] **Step 2:** (CI run 46445266691 2건 모두 0.83 → 수정 뒤 run 46446859442에서 `pos-user-text-polish` 0.67, 재확인 대기) 단계 B(Task 10에서 정한 환경): `--tag flow --allow-tools Bash Write --max-cost-usd 6 --json evals/results/local-b.json`, 나머지 옵션은 Step 1과 같다. 기대: 2건이 잡히고 전부 0.8 이상.
 - [x] **Step 3:** (단계 A 4.89 USD/상한 10, 단계 B 2.70 USD/상한 6 — 상한 안이라 조정 제안 없음) 실제 비용을 `implemented.md`에 적고, 상한(10·6 USD)과 크게 다르면 `eval.yml` 상한 조정을 사용자에게 제안한다(Assumptions의 비용 상한 항목).
 
 ### 마무리
 
 - [x] 구현 경로 규칙의 최종 리뷰(브랜치 전체 diff 대상 적대적 verify)를 돌리고 blocker·major를 고친다. (Task 9 뒤 eval 전에 실행 — `implemented.md` 참조)
-- [ ] 요구사항별 결과를 실제 도구 결과와 대조해 보고한다. 커밋·push·PR은 사용자가 정한다.
+- [x] 요구사항별 결과를 실제 도구 결과와 대조해 보고한다(`implemented.md` 「요구사항별 결과」). 커밋·push·PR은 사용자가 정한다.

@@ -91,6 +91,7 @@ jobs:
             --threshold 0.8 \
             --tag flow \
             --allow-tools Bash Write \
+            --keep-temp \
             --max-cost-usd 6 \
             --json evals/results/ci-result-b.json \
             --report evals/results/ci-report-b.html
@@ -104,4 +105,12 @@ jobs:
             evals/results/ci-report-a.html
             evals/results/ci-result-b.json
             evals/results/ci-report-b.html
+          if-no-files-found: ignore
+
+      # 결과 JSON의 judge 증거는 trace 중간을 생략하므로, 단계 B의 trace 원본을 따로 올린다(--keep-temp).
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && steps.sandbox.outcome == 'success' }}
+        with:
+          name: eval-traces-b
+          path: /tmp/claude-eval-*/out/trace.jsonl
           if-no-files-found: ignore
