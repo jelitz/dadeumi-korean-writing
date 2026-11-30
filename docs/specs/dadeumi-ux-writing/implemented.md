@@ -98,7 +98,13 @@ Task 9 뒤, 유료 eval 전에 `adversarial-reviewer`로 브랜치 전체 변경
 | R11 grep(`화면 문자열`, `새 화면 문구`) | 각 1줄 |
 | `scripts/release-notes.sh 1.3.0` | exit 0 |
 
-- skills-ref validate는 로컬에 pipx가 없어 실행하지 않았다. push 뒤 CI `validate` job에서 확인한다.
+- skills-ref validate는 로컬에 pipx가 없어 실행하지 않았다. push 뒤 CI `validate` job에서 확인했다(아래).
+
+### CI (push 뒤, 2026-11-30)
+
+- 첫 push(`d4d9925`)의 `ci` run 46426795293: `validate`(skills-ref validate, plugin validate 두 번)·`node`는 통과했다. `python (3.9)`은 `actions/setup-python` 단계에서 실패했다 — `ubuntu-latest`가 Ubuntu 26.04로 바뀌어 3.9 빌드가 없다("The version '3.9' with architecture 'x64' was not found for Ubuntu 26.04"). `python (3.12)`는 fail-fast로 취소됐다. 이번 변경과 무관한 실행 환경 문제다.
+- 사용자 결정으로 python job을 `runs-on: ubuntu-24.04`로 고정했다(`ebc7e14`, 1.3.0 스펙 범위 밖 변경). 다시 돈 run 46427322671에서 네 job 모두 통과했다.
+- `eval` run 46426797087은 저장소 secret `ANTHROPIC_API_KEY`가 없어 건너뛰었다.
 
 ### eval — Task 10 탐색 실행
 
