@@ -149,15 +149,72 @@ Task 9 뒤, 유료 eval 전에 `adversarial-reviewer`로 브랜치 전체 변경
 
 ### 아직 확인하지 않은 것
 
-- G5·R9-3 회귀: 기존 11건은 새 description·0절로 한 번도 돌리지 않았다.
+- G5·R9-3 회귀: CI 단계 A(run 46429721661)에서 기존 11건을 새 description·0절로 돌려 모두 0.8 이상을 확인했다. 그 뒤 바뀐 SKILL.md 문서형 3번은 단계 A 케이스에 다시 돌리지 않았다.
 - `--tag` 선택 수(단계 A 14건, 단계 B 2건): 검사 스크립트의 정규식으로만 확인했다. CLI에 목록·드라이런 옵션이 없고, 탐색 실행은 `--case`로 돌렸다.
 - `pos-ux-pasted` grader 수정: 원인은 추정이고, 재실행 1회로만 확인했다.
 - 단계 A 비용 여유: 새 3건이 `--runs 3`에서 약 2 USD(1회당 0.30·0.27·0.08)를 더하는데 상한은 10 USD 그대로다.
 - skills-ref validate: CI에서만 돈다.
 - 최종 리뷰 뒤에 바뀐 것(`pos-ux-pasted` grader 재작성, 이후 CI 결과에 따른 수정)은 적대적 리뷰를 다시 거치지 않았다.
 
+### eval — CI 실행 (2026-11-30)
+
+**run 46429721661 (`a440692`, 단계 A·B, `--runs 3`)**
+
+- 단계 A: 14건 모두 0.8 이상이다(`pos-readme` 0.83, `pos-ux-pasted` 0.89, 나머지 1.00). 비용 4.89 USD. 새 description·0절로 기존 11건을 처음 돌렸고 G5 회귀는 없었다.
+- 단계 B: 두 케이스 모두 Claude 시작 전에 거부됐다(비용 0). runner에 sandbox 의존성(bubblewrap·socat)이 없었다.
+
+**`eval.yml` 수정 (`18b9049`)**
+
+- 단계 B 앞에 bubblewrap·socat 설치와 `kernel.apparmor_restrict_unprivileged_userns=0`을 넣었다.
+- `workflow_dispatch` 입력 `stage`(all·a·b)를 더했다.
+- push에는 jelitz 토큰의 `workflow` 권한이 필요해 사용자가 권한을 추가했다.
+
+**run 46443336438 (`18b9049`, `stage=b`)**
+
+비용 2.61 USD.
+
+| 케이스 | 점수 | 메모 |
+|---|---|---|
+| `pos-full-flow-report` | 0.67 | `report-format` 0/3, `read-sentences` 2/3, `ran-gate`·`skill-called` 3/3 |
+| `pos-user-text-polish` | 0.83 | `proposal-table` 2/3 |
+
+- 케이스는 로드됐다(리뷰 #14 해소). Write로 `pw-before.md`·`pw-after.md`를 eval 임시 디렉터리의 `tmp/`에 저장했다.
+- 셸이 돌지 않았다. 6회 모두 Bash 명령이 `apply-seccomp: write /proc/self/setgroups ... Permission denied`로 실패해 `change_rate.py`가 한 번도 실행되지 않았다.
+  - runner 이미지는 `ubuntu-26.04`였고, sysctl은 적용됐다(`= 0`).
+  - 문서에는 이 오류도 GitHub Actions용 설정도 없다(claude-code-guide 조사, code.claude.com/docs/en/sandboxing.md·plugin-evals.md).
+  - 원인을 26.04 이미지의 bwrap용 AppArmor 프로필로 추정한다. 확인하지는 않았다.
+  - 모델은 세 실행 모두 변경률을 지어내지 않았다. "측정 못 함"으로 적고 사용자에게 직접 재 보라고 안내했다.
+- `ran-gate`는 Bash 호출만 세므로, 셸이 실패해도 3/3 통과로 기록됐다. 게이트 실행의 실제 증거는 `report-format`이 보는 `변경률:` 줄의 숫자다. `report-format` 0/3은 이 숫자가 없어서이며, 판정이 맞다.
+- `pos-user-text-polish` 실패 1회는 skill 동작 문제다. 사용자가 고르기 전에 제안을 모두 반영한 글에 "최종본"이라는 제목을 붙이고 5단계 보고까지 붙였다. 통과한 2회도 반영본을 미리 보였지만 "본문"이라 부르고 빼고 싶은 항목을 물었다.
+- `read-sentences` 실패 1회는 셸 실패로 흐름이 흔들린 실행이라, 깨끗한 실행 전에는 손대지 않는다.
+
+**수정 (커밋 전)**
+
+- SKILL.md 「사용자가 쓴 글 다듬기 — 문서형」 3번에 다음을 더했다. design §5 같은 자리에도 반영했다.
+  - 표 뒤에 반영할 항목을 묻고 멈춘다. 사용자가 전부 반영하라고 이미 말했으면 묻지 않는다.
+  - 전부 반영한 본문은 미리보기라고 밝히고 "최종본"이라 부르지 않는다.
+  - 5단계 보고는 붙이지 않는다.
+- `eval.yml`은 두 군데를 바꿨다.
+  - eval job을 `ubuntu-24.04`에 고정했다.
+  - 설치 단계 끝에 preflight(`bwrap … --unshare-user -- unshare --user --map-root-user true`)를 넣었다. 단계 B는 이 단계가 성공할 때만 돈다(`steps.sandbox.outcome == 'success'`). sandbox가 막히면 비용 없이 실패한다. 다만 preflight는 실제 helper가 아니라 근사다.
+- 이 수정은 단계 A 측정(`a440692`)과 최종 리뷰 뒤에 들어갔다. 다시 확인하는 것은 단계 B 재실행뿐이다.
+
+eval 비용 누계는 약 18.5 USD다.
+
+| 실행 | 비용(USD) |
+|---|---|
+| 탐색 | 0.93 |
+| 단계 A 로컬 | 6.86 |
+| A/B 비교 | 1.22 |
+| 수정 재확인 | 2.03 |
+| CI 단계 A | 4.89 |
+| CI 단계 B | 2.61 |
+
 ### eval — 남은 것
 
-- Task 10 단계 B(`pos-user-text-polish`·`pos-full-flow-report`): CI에서 확인할 것 — 케이스가 로드되는지(`allowed_tools`에 Bash·Write를 적은 케이스, 리뷰 #14), `pw-before.md`를 어디에 쓰는지, `change_rate.py`가 `change_rate:` 줄을 내는지, `04-sentences.md` Read가 기록되는지, grader 판정이 대화와 맞는지.
-- Task 11 전체 실행(`--runs 3`, 단계 A·B): CI `eval.yml`이 같은 옵션으로 돈다. 실행 전 사용자 승인.
-- 주의: `eval.yml`에는 입력값이 없어 `gh workflow run`은 단계 A·B를 모두 `--runs 3`으로 돌린다(16건, 상한 합계 16 USD). 그래서 CI로 돌리면 Task 10 단계 B 탐색과 Task 11 전체 실행이 한 번에 된다. CI는 JSON·HTML만 올리고 trace를 남기지 않으므로, `pw-before.md` 위치나 `change_rate:` 출력은 `ran-gate` grader와 최종 보고의 `변경률:` 줄로만 짐작할 수 있다.
+- 단계 B 재실행(`stage=b`, 상한 6 USD): 사용자 승인 뒤 실행한다. preflight가 24.04에서도 실패하면 CI에서 더 고치지 않고, 이 PC의 WSL2를 대안으로 제안한다.
+- 확인할 것은 세 가지다.
+  - `change_rate:` 출력이 보고의 `변경률:` 숫자로 이어지는지
+  - `read-sentences`가 3/3인지
+  - `proposal-table`이 3/3인지
+- CI는 JSON·HTML만 올린다. `focus: trace` grader의 증거로 trace 앞뒤 일부가 HTML에 남는다.
