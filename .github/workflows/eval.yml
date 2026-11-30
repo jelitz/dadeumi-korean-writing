@@ -6,6 +6,12 @@ name: eval
 
 on:
   workflow_dispatch:
+    inputs:
+      stage:
+        description: "돌릴 단계 (all: A와 B, a: trigger·ux만, b: flow만)"
+        type: choice
+        options: [all, a, b]
+        default: all
   push:
     branches: [main]
     paths:
@@ -40,7 +46,7 @@ jobs:
         if: steps.key.outputs.present == 'true'
 
       - name: claude plugin eval (A — trigger·ux, no shell)
-        if: steps.key.outputs.present == 'true'
+        if: steps.key.outputs.present == 'true' && inputs.stage != 'b'
         run: |
           mkdir -p evals/results
           claude plugin eval . \
@@ -56,8 +62,19 @@ jobs:
             --json evals/results/ci-result-a.json \
             --report evals/results/ci-report-a.html
 
+      # 셸을 부여하는 실행은 sandbox(bubblewrap·socat)가 없으면 시작 전에 거부된다.
+      # Ubuntu 24.04 이후는 AppArmor가 bubblewrap에 필요한 비특권 user namespace를 막으므로 함께 푼다.
+      - name: Install sandbox dependencies for stage B
+        if: ${{ !cancelled() && steps.key.outputs.present == 'true' && inputs.stage != 'a' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap socat
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
       - name: claude plugin eval (B — flow, Bash·Write)
-        if: ${{ !cancelled() && steps.key.outputs.present == 'true' }}
+        if: ${{ !cancelled() && steps.key.outputs.present == 'true' && inputs.stage != 'a' }}
         run: |
           mkdir -p evals/results
           claude plugin eval . \
