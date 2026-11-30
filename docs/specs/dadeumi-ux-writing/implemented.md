@@ -210,11 +210,30 @@ eval 비용 누계는 약 18.5 USD다.
 | CI 단계 A | 4.89 |
 | CI 단계 B | 2.61 |
 
+**run 46445266691 (`8615c67`, `stage=b`, 사용자 승인 2026-12-01)**
+
+runner는 `ubuntu-24.04`였고, preflight가 통과했다("sandbox preflight ok"). 비용은 2.70 USD이고, 두 케이스 모두 0.8 이상이라 exit 0으로 끝났다.
+
+| 케이스 | 점수 | 메모 |
+|---|---|---|
+| `pos-full-flow-report` | 0.83 | `ran-gate`·`skill-called`·`report-format` 3/3, `read-sentences` 1/3 |
+| `pos-user-text-polish` | 0.83 | `proposal-table` 2/3 |
+
+- 셸이 실제로 돌았다. full-flow 보고의 `변경률:` 줄이 6.1%·10.1%·4.9%(모두 수렴)이고, 다듬기 케이스도 전부 반영본을 17.3%·17.5%로 쟀다. sandbox 오류는 응답에 없다.
+- SKILL.md 문서형 3번 수정은 의도대로 동작했다.
+  - 세 실행 모두 반영할 항목을 묻고 멈췄다.
+  - 반영본을 보인 실행은 "미리보기, 이 문서의 최종본은 아닙니다"라고 적었다.
+  - 5단계 보고는 붙이지 않았다.
+- `proposal-table` 실패 1회: 마지막 메시지에 제안표·근거·미리보기는 있지만 목차 점검이 없다. 다른 두 실행은 마지막 메시지에 유형·독자·목표와 목차 점검이 있었다.
+  - 앞선 메시지에 목차 점검이 있었는지는 확인하지 못했다. HTML 증거가 trace 중간을 "[…26071 more chars — full text in aggregate-result.json…]"로 줄였고, CI가 `aggregate-result.json`을 올리지 않는다.
+  - 그래서 judge 판정이 맞는지는 미확인이다.
+- `read-sentences` 2/3 실패: 두 실행이 `04-sentences.md`를 Read하지 않고 4단계 축 이름과 건수를 보고했다. 지난 run에서도 1/3 실패했다. SKILL.md 4단계의 "읽는다" 지시를 건너뛰는 준수 문제로 본다.
+  - 케이스 점수는 기준을 넘으므로 이번 범위에서는 고치지 않았다.
+  - 고치려면 4단계 첫 문장을 차단 규칙으로 올리거나, 보고의 `4단계:` 줄이 그 파일을 읽은 뒤에만 쓰이게 묶는 방법이 있다(제안).
+
+eval 비용 누계는 약 21.2 USD다(위 표에 이 run의 2.70을 더한 값).
+
 ### eval — 남은 것
 
-- 단계 B 재실행(`stage=b`, 상한 6 USD): 사용자 승인 뒤 실행한다. preflight가 24.04에서도 실패하면 CI에서 더 고치지 않고, 이 PC의 WSL2를 대안으로 제안한다.
-- 확인할 것은 세 가지다.
-  - `change_rate:` 출력이 보고의 `변경률:` 숫자로 이어지는지
-  - `read-sentences`가 3/3인지
-  - `proposal-table`이 3/3인지
-- CI는 JSON·HTML만 올린다. `focus: trace` grader의 증거로 trace 앞뒤 일부가 HTML에 남는다.
+- [제안] `eval.yml` artifact에 `aggregate-result.json`을 더하면 `focus: trace` 판정을 trace 전체와 대조할 수 있다.
+- [제안] `read-sentences` 준수 보강(위). 고치면 단계 B 재실행(약 2.7 USD)으로 확인한다.

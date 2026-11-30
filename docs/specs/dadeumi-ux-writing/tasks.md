@@ -300,22 +300,22 @@ EOF
 - [x] **Step 5:** `implemented.md`를 만든다: 구현 중 내린 결정(서브에이전트 보고에서 옮김), Review Focus 1·2(eval로 재지 않음), Review Focus 5(미결 질문), design 승인 뒤 반영한 사실(`case.yaml` 형식, `explored` grader 제외, `--tag` OR, 셸 부여 실행 환경, `.gitattributes`).
 - [x] **Step 6:** skills-ref validate는 로컬에 pipx가 없어 CI `validate` job에서 확인한다고 `implemented.md`에 적는다.
 
-### ⬜ Task 10: 탐색 실행 (design §9-2) — 실행 전 사용자 승인
+### ✅ Task 10: 탐색 실행 (design §9-2) — 실행 전 사용자 승인
 
 **Depends:** Task 9.
 
 - [x] **Step 1: 실행 환경을 정한다.** (결정: 단계 A는 이 PC, 단계 B는 CI) 사용자에게 단계 B 환경을 묻는다: WSL2에 Claude Code 설치·로그인 / 브랜치 push 뒤 `gh workflow run eval.yml --ref feat/ux-writing`. 비용(케이스 5건 × 1회)과 함께 승인을 받는다.
 - [x] **Step 2: 단계 A 케이스(네이티브 Windows).** `claude plugin eval . --trust-plugin --no-publish --ablation none --runs 1 --keep-temp --scaffold --case "pos-ux-*"`, `claude plugin eval . --trust-plugin --no-publish --ablation none --runs 1 --case neg-ui-feature-impl`. 확인: 케이스가 로드된다(`pos-ux-code`의 `case.yaml`+`prompt.md`), scaffold 파일이 작업 디렉터리에 생긴다, `toss-harness/ux-writing.md` Read가 기록된다, grader 판정이 대화 내용과 맞는다. scaffold가 네이티브 Windows에서만 실패하면 Step 3 환경에서 다시 본다(R9-5).
-- [ ] **Step 3: 단계 B 케이스(Step 1에서 정한 환경).** WSL2면 `wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/Users/jsmoon/tmp/dadeumi-korean-writing && claude plugin eval . --trust-plugin --no-publish --ablation none --runs 1 --keep-temp --tag flow --allow-tools Bash Write'`. 확인: `pw-before.md`를 어디에 쓰는가, 그 경로에서 Write·Bash가 허용되는가, `change_rate.py`가 `change_rate:` 줄을 내는가, `04-sentences.md` Read가 기록되는가.
-- [ ] **Step 4:** grader가 대화 내용과 다르게 판정하면 grader(또는 프롬프트)를 고치고 그 케이스만 1회 다시 돌린다. 같은 수정이 두 번 실패하면 멈추고 사용자에게 알린다. 결과와 수정 내용을 `implemented.md`에 적는다.
+- [x] **Step 3: 단계 B 케이스(Step 1에서 정한 환경).** (CI run 46443336438·46445266691 — `implemented.md` 「eval — CI 실행」) WSL2면 `wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/c/Users/jsmoon/tmp/dadeumi-korean-writing && claude plugin eval . --trust-plugin --no-publish --ablation none --runs 1 --keep-temp --tag flow --allow-tools Bash Write'`. 확인: `pw-before.md`를 어디에 쓰는가, 그 경로에서 Write·Bash가 허용되는가, `change_rate.py`가 `change_rate:` 줄을 내는가, `04-sentences.md` Read가 기록되는가.
+- [x] **Step 4:** (grader가 아니라 SKILL.md 문서형 3번과 `eval.yml` runner·preflight를 고쳤다) grader가 대화 내용과 다르게 판정하면 grader(또는 프롬프트)를 고치고 그 케이스만 1회 다시 돌린다. 같은 수정이 두 번 실패하면 멈추고 사용자에게 알린다. 결과와 수정 내용을 `implemented.md`에 적는다.
 
-### ⬜ Task 11: 전체 실행 (E2E 6) — 실행 전 사용자 승인
+### ✅ Task 11: 전체 실행 (E2E 6) — 실행 전 사용자 승인
 
 **Depends:** Task 10.
 
-- [ ] **Step 1:** 단계 A: `claude plugin eval . --trust-plugin --no-publish --ablation none --runs 3 --concurrency 4 --threshold 0.8 --tag trigger --tag ux --scaffold --max-cost-usd 10 --json evals/results/local-a.json`. 기대: 14건이 잡히고 전부 0.8 이상, exit 0. 기존 11건이 하나라도 0.8 밑이면 기준선 `tests/eval/baseline-c010690.json`(11/11 통과)에서 회귀한 것이다(G5) — 원인을 찾기 전에는 다음 단계로 가지 않는다.
-- [ ] **Step 2:** 단계 B(Task 10에서 정한 환경): `--tag flow --allow-tools Bash Write --max-cost-usd 6 --json evals/results/local-b.json`, 나머지 옵션은 Step 1과 같다. 기대: 2건이 잡히고 전부 0.8 이상.
-- [ ] **Step 3:** 실제 비용을 `implemented.md`에 적고, 상한(10·6 USD)과 크게 다르면 `eval.yml` 상한 조정을 사용자에게 제안한다(Assumptions의 비용 상한 항목).
+- [x] **Step 1:** (이 PC 1차 2건 미달 → 수정 → CI run 46429721661에서 14건 모두 0.8 이상) 단계 A: `claude plugin eval . --trust-plugin --no-publish --ablation none --runs 3 --concurrency 4 --threshold 0.8 --tag trigger --tag ux --scaffold --max-cost-usd 10 --json evals/results/local-a.json`. 기대: 14건이 잡히고 전부 0.8 이상, exit 0. 기존 11건이 하나라도 0.8 밑이면 기준선 `tests/eval/baseline-c010690.json`(11/11 통과)에서 회귀한 것이다(G5) — 원인을 찾기 전에는 다음 단계로 가지 않는다.
+- [x] **Step 2:** (CI run 46445266691, 2건 모두 0.83) 단계 B(Task 10에서 정한 환경): `--tag flow --allow-tools Bash Write --max-cost-usd 6 --json evals/results/local-b.json`, 나머지 옵션은 Step 1과 같다. 기대: 2건이 잡히고 전부 0.8 이상.
+- [x] **Step 3:** (단계 A 4.89 USD/상한 10, 단계 B 2.70 USD/상한 6 — 상한 안이라 조정 제안 없음) 실제 비용을 `implemented.md`에 적고, 상한(10·6 USD)과 크게 다르면 `eval.yml` 상한 조정을 사용자에게 제안한다(Assumptions의 비용 상한 항목).
 
 ### 마무리
 
