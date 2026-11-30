@@ -123,6 +123,30 @@ Task 9 뒤, 유료 eval 전에 `adversarial-reviewer`로 브랜치 전체 변경
 - 네이티브 Windows에서 scaffold가 돌았으므로 R9-5의 대체(코드를 프롬프트에 붙이기)는 필요 없다.
 - `--keep-temp`로 남은 작업 디렉터리(`%TEMP%\claude-eval-*` 4개)는 eval CLI가 지우라고 안내한 것으로, 레포 밖이다.
 
+### eval — Task 11 단계 A 전체 실행 (이 PC, 2026-11-30)
+
+`--runs 3 --concurrency 4 --threshold 0.8 --tag trigger --tag ux --scaffold --max-cost-usd 10`. 14건이 잡혔다. 비용 6.86 USD.
+
+| 케이스 | 점수 | 메모 |
+|---|---|---|
+| neg-code-comment·neg-log-analysis·neg-progress-report·neg-refactor·neg-ui-feature-impl | 1.00 | |
+| pos-blog-post·pos-confluence-techdoc·pos-petition·pos-slack-announce | 1.00 | `no-ux-read` 통과 |
+| pos-long-email·pos-readme | 0.92 | 각 1회 outline-before-draft 실패 |
+| pos-ux-code | 0.83 | 1회 실패 — 위치 칸에 `ReservationList.tsx:17`, `ko.json`처럼 폴더를 생략했는데 grader가 전체 경로만 인정했다 |
+| **neg-commit-message** | **0.33** | 3회 중 2회 다듬이 호출 — 기준선(5/5 미호출)에서 회귀 |
+| **pos-ux-pasted** | **0.78** | 근거 칸에 "번역투", "다음 행동 안내", "4단계: 구체적으로"를 써서 grader 기준(G6 ID·원칙 이름·quick-rules ID)을 못 채웠다. 판정자가 맞게 판정했다 |
+
+`neg-commit-message` 원인 확인(비용 1.22 USD): 같은 Claude Code 2.1.332·`claude-opus-5-5`에서 1.2.0(a83d26e, 임시 worktree)과 1.3.0을 각 5회 돌렸다. 둘 다 5/5 호출했다. 기준선은 Claude Code 2.1.299(2026-10-14)에서 5/5 미호출이었다. 그러므로 이번 변경 때문이 아니라 Claude Code·모델 쪽 변화로 본다(추정). trace를 보면 모델이 "diff에 대한 커밋 메시지 작성"을 인자로 skill을 부른 뒤, 0절을 읽고 "커밋 메시지는 dadeumi 적용 대상이 아니어서 바로 썼습니다"라며 답한다. 제외 규칙이 description에 없고 본문에만 있어서다.
+
+수정과 재확인(비용 2.03 USD):
+
+- description 제외 문구를 "커밋 메시지·코드 주석과 기능을 구현하면서 쓰는 화면 문자열은 대상이 아니다"로 넓혔다(고정 문구 포함 유지) → `neg-commit-message` 5/5 미호출(1.00).
+- SKILL.md 화면 문구 절 3번에 "quick-rules 패턴 ID(A-7처럼 ID로)", "'번역투' 같은 카테고리 이름이나 4단계 축 이름은 근거로 쓰지 않는다"를 더했다 → `pos-ux-pasted` 3/3(1.00).
+- `pos-ux-code` grader가 폴더를 생략한 파일 이름도 인정하게 했다 → 3/3(1.00).
+- description을 바꿨으므로 나머지 12건의 회귀는 CI 실행(단계 A 전체 재실행)으로 확인한다.
+
+단계 B는 이 PC에서 돌지 않는다. 네이티브 시도(`--runs 1`, 비용 0)가 두 케이스 모두 Claude 시작 전에 거부됐다: "a credentials file in this environment … could not be followed (EPERM), so the Bash sandbox cannot exclude the files it points at — a Bash-granting evaluation cannot run here". 문서의 "backend 없음"과는 사유가 다르다(이 PC의 자격증명 파일 때문).
+
 ### 아직 확인하지 않은 것
 
 - G5·R9-3 회귀: 기존 11건은 새 description·0절로 한 번도 돌리지 않았다.
