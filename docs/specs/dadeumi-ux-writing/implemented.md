@@ -262,12 +262,22 @@ SKILL.md를 두 군데 고쳤다.
 - `eval.yml` 단계 B에 `--keep-temp`를 더하고, trace 원본(`/tmp/claude-eval-*/out/trace.jsonl`)을 `eval-traces-b` artifact로 올리게 했다. 결과 JSON의 증거가 중간을 생략해서다.
 - 이 수정도 실패하면 tasks.md Task 10 Step 4에 따라 멈추고 사용자에게 알린다.
 
-eval 비용 누계는 약 24.3 USD다.
+**run 46448867408 (`23c6b94`, `stage=b`, 사용자 승인 2026-12-01)**
+
+비용은 3.29 USD이고, exit 0으로 끝났다. 두 케이스 모두 1.00이고, 6회 모두 grader 전부를 통과했다.
+
+trace 원본(`eval-traces-b` artifact)으로 확인한 것:
+
+- 6회 모두 도구 결과에 `change_rate:` 출력이 있다. full-flow는 2.6%·1.9%·13.6%, 다듬기는 15.6%·15.4%·18.6%/18.7%다. sandbox 오류는 없다.
+- full-flow 3회는 모두 `04-sentences.md`를 Read했다.
+- 다듬기 3회는 모두 마지막 응답에 구조 점검(유형·독자·목표, 목차, 구조 제안 없음과 이유)이 제안표와 함께 있다.
+- 다듬기 2회는 `04-sentences.md` Read가 trace에 없다. 한 회는 참조 파일을 Bash `cat`으로 읽었다. 이 케이스는 그 Read를 grader로 재지 않는다.
+
+eval 비용 누계는 약 27.6 USD다.
 
 ### eval — 남은 것
 
-- 단계 B 재실행으로 위 수정을 확인한다(사용자 승인 필요, 약 3 USD).
-- 머지 전에 둘 중 하나가 필요하다. 머지할 트리에서 단계 B가 통과하거나, 사용자가 0.67을 받아들인다.
+- 없음. main 머지 커밋에는 `[skip ci]`를 넣어 push 트리거 eval(단계 A·B 전체, 약 7.6 USD)을 건너뛴다(사용자 결정 2026-12-01).
 
 ## 요구사항별 결과 (마무리, 2026-12-01)
 
@@ -279,17 +289,17 @@ eval 비용 누계는 약 24.3 USD다.
 | R1-5 | 부분 | 승인 전 무변경은 `pos-ux-code` 탐색 실행에서 확인했다(파일 안 고침). 승인 뒤 문자열 밖 무변경은 eval로 재지 않는다(Review Focus 1) |
 | R1-6 | 미검증(문장만) | Review Focus 2 |
 | R2-1~R2-4 | 충족 | 정적(check_task1: G6 행 원문 일치·LICENSE 바이트 일치·NOTICE). 보증 표현 grep 결과 배포 파일 0줄 |
-| G2·R3-0~R3-2 | 부분 | 정적(사용자 글 다듬기 절). eval `pos-user-text-polish`는 0.83(run 46443336438), 0.83(run 46445266691), **0.67(run 46446859442)**. 구조 점검을 제안표와 같은 응답에 싣는 수정을 확인하는 중이다 |
+| G2·R3-0~R3-2 | 충족 | 정적(사용자 글 다듬기 절). eval `pos-user-text-polish`는 0.83, 0.83, 0.67(run 46446859442)을 거쳐, 구조 점검을 제안표와 같은 응답에 싣는 수정 뒤 1.00(run 46448867408)이다 |
 | R3-3·R3-4 | 미검증(문장만) | eval 케이스 없음 |
-| G3·R4-1·R4-2, R7-0~R7-3 | 충족 | `pos-full-flow-report` 1.00(run 46446859442). `report-format` 3/3, `변경률:`에 스크립트 값, `read-sentences` 3/3 |
+| G3·R4-1·R4-2, R7-0~R7-3 | 충족 | `pos-full-flow-report` 1.00(run 46446859442·46448867408). `report-format` 3/3, `변경률:`에 스크립트 값, `read-sentences` 3/3 |
 | R5-1·R5-2 | 충족 | 같은 run의 `report-format`이 주요 변경의 괄호 근거를 판정했다. 화면 문구 근거는 `pos-ux-pasted` grader가 판정했다 |
 | G4·R6-1~R6-3 | 충족 | 정적(차단 규칙 절과 "반영" 정의) |
 | R8-1·R8-2 | 충족 | 정적 |
 | R8-3 | 충족 | 기존 pos 4건의 `no-ux-read` 통과(run 46429721661) |
 | R8-4 | 충족 | `neg-ui-feature-impl` 1.00 |
-| G5·R9-3 | 충족(단계 A) / 부분(단계 B) | 단계 A 14건 모두 0.8 이상(run 46429721661). 단계 B는 위 G2 행 |
+| G5·R9-3 | 충족 | 단계 A 14건 모두 0.8 이상(run 46429721661), 단계 B 2건 모두 1.00(run 46448867408) |
 | R9-1·R9-2·R9-5·R9-6 | 충족 | 케이스 5건 로드·scaffold·grader 구성(Task 10 탐색, CI run) |
-| R9-4 | 충족 | `eval.yml` 주석·상한(단계 A 10, 단계 B 6 USD). 실제 비용은 4.89, 2.6~3.1 |
+| R9-4 | 충족 | `eval.yml` 주석·상한(단계 A 10, 단계 B 6 USD). 실제 비용은 4.89, 2.6~3.3 |
 | R10-1~R10-3 | 충족 | 정적(check_task6·7, plugin validate, release-notes.sh exit 0) |
 | R11-1·R11-2 | 충족 | 글로벌 CLAUDE.md 「남이 읽을 글」 두 줄(이 세션 Edit) |
 | R11-3 | 충족 | 글로벌 CLAUDE.md는 레포 밖 파일이다 |
