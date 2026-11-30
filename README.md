@@ -6,7 +6,7 @@
 
 [![release](https://img.shields.io/github/v/release/jelitz/dadeumi-korean-writing)](https://github.com/jelitz/dadeumi-korean-writing/releases/latest)
 [![ci](https://github.com/jelitz/dadeumi-korean-writing/actions/workflows/ci.yml/badge.svg)](https://github.com/jelitz/dadeumi-korean-writing/actions/workflows/ci.yml)
-[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT%20AND%20BSD--3--Clause-blue)](#출처와-라이선스)
 
 [빠른 시작](#빠른-시작) · [흐름](#흐름) · [결과 예시](#결과-예시) · [설치](#설치) · [hook](#게시-전-확인-hook-선택) · [English](#english-summary)
 
@@ -17,6 +17,8 @@ README, 사내 위키 문서, 블로그 글, 메일, 슬랙 메시지처럼 사�
 ```
 문서 유형 정하기 → 정보 구조 만들기 → 초안 → AI 말투 제거 → 문장 다듬기 → 확인 후 게시
 ```
+
+앱·웹 화면 문구(버튼 라벨, 에러·빈 상태, 권한·약관 안내)는 이 순서가 아니라 화면 문구 절차로 다듬습니다.
 
 이름은 천을 여러 번 두드려 구김을 펴는 다듬이질에서 따왔습니다. 글 하나를 이 단계들에 걸쳐 여러 번 손본다는 뜻입니다.
 
@@ -47,13 +49,18 @@ Claude Code에서는 플러그인으로 설치합니다.
 
 ## 흐름
 
-글의 길이와 성격에 따라 세 등급으로 나뉩니다.
+글의 길이와 성격에 따라 네 등급으로 나뉩니다.
 
 | 등급 | 대상 | 하는 일 |
 |---|---|---|
 | 전체 흐름 | 제목·소제목이 있거나 3문단 이상인 글 (README, 위키 문서, 블로그, 레포트, 민원서 등) | 아래 다섯 단계 |
 | 간이 흐름 | 그보다 짧은 글 (메신저 메시지, 댓글, 짧은 메일 답장) | 독자·용건 정하기, AI 말투 제거, 문장 다듬기 |
+| 화면 문구 | 앱·웹 화면에 표시되는 문구 (버튼 라벨, 에러·빈 상태·토스트, 권한·약관·금액 안내 등, 길이 무관) | 문구 수집 → 원칙별 점검 → 제안표 → 승인한 항목만 반영. 변경률 게이트는 쓰지 않는다 |
 | 스크리닝 | PR·이슈의 제목과 본문 | skill 없이 네 가지 항목만 확인 |
+
+화면 문구 등급은 문구 자체를 다듬어 달라는 요청일 때만 적용됩니다. 기능을 구현하다 생기는 화면 문자열에는 skill이 발동하지 않습니다.
+
+사용자가 이미 쓴 글을 주고 다듬어 달라고 하면 새로 쓰지 않습니다. 원문의 제목·소제목을 목차로 뽑아 점검하고, 고칠 곳을 제안표(원문·제안·근거·바뀐 점)로 보인 뒤 사용자가 고른 항목만 반영합니다.
 
 전체 흐름의 다섯 단계입니다.
 
@@ -63,7 +70,7 @@ Claude Code에서는 플러그인으로 설치합니다.
 | 2. 정보 구조 만들기 | 본문보다 목차를 먼저 만들고 5개 원칙으로 점검한다 |
 | 3. AI 말투 제거 | 번역투·상투구·과장 표현을 걷어내고, 변경률 스크립트로 너무 많이 고치지 않았는지 판정한다 |
 | 4. 문장 다듬기 | 한 문장에 한 생각, 메타 담화 삭제, 용어 일관성 등을 문장마다 점검한다 |
-| 5. 확인 후 게시 | 최종본과 변경률, 주요 변경 사항을 사용자에게 보여준 뒤 게시한다 |
+| 5. 확인 후 게시 | 최종본 아래에 유형·독자 / 변경률 / 주요 변경(근거 ID) / 4단계 / 확인 필요 다섯 줄 보고를 붙이고, 사용자가 확인한 뒤 게시한다 |
 
 두 가지는 순서를 바꾸지 않습니다.
 
@@ -291,7 +298,8 @@ skills/dadeumi/
 ├── references/
 │   ├── 03-humanize.md             # 3단계 절차
 │   ├── im-not-ai/                 # AI 말투 규칙 (quick-rules, rewriting-playbook)
-│   └── toss/                      # 1·2·4단계 프롬프트 (01-doc-type, 02-structure, 04-sentences)
+│   ├── toss/                      # 1·2·4단계 프롬프트 (01-doc-type, 02-structure, 04-sentences)
+│   └── toss-harness/              # 화면 문구 원칙·예시와 G6 카피 판정표 (ux-writing, copy-criteria)
 └── scripts/
     └── change_rate.py             # 변경률 게이트
 
@@ -306,15 +314,16 @@ tests/                             # change_rate.py·dadeumi-gate.js 테스트, 
 
 ## 출처와 라이선스
 
-이 skill은 공개 자료 두 가지를 합쳐 만들었습니다. 문서 유형·정보 구조·문장 다듬기 단계는 토스 [테크니컬 라이팅 가이드](https://technical-writing.dev/)의 프롬프트를, AI 말투 제거 단계는 [im-not-ai](https://github.com/epoko77-ai/im-not-ai)의 규칙과 변경률 게이트를 씁니다.
+이 skill은 공개 자료 세 가지를 합쳐 만들었습니다. 문서 유형·정보 구조·문장 다듬기 단계는 토스 [테크니컬 라이팅 가이드](https://technical-writing.dev/)의 프롬프트를, AI 말투 제거 단계는 [im-not-ai](https://github.com/epoko77-ai/im-not-ai)의 규칙과 변경률 게이트를, 화면 문구 절차는 [apps-in-toss-harness](https://github.com/toss/apps-in-toss-harness)의 ux-writing skill과 카피 판정표(G6)를 씁니다.
 
 | 파일 | 출처 | 라이선스 |
 |---|---|---|
 | `references/im-not-ai/*`, `scripts/change_rate.py` | [epoko77-ai/im-not-ai](https://github.com/epoko77-ai/im-not-ai) | MIT |
 | `references/toss/01-doc-type.md`, `02-structure.md`, `04-sentences.md` | [toss/frontend-fundamentals](https://github.com/toss/frontend-fundamentals) | MIT |
+| `references/toss-harness/ux-writing.md`, `copy-criteria.md` | [toss/apps-in-toss-harness](https://github.com/toss/apps-in-toss-harness) | BSD-3-Clause |
 
-이 저장소는 MIT 라이선스([LICENSE](LICENSE))를 따릅니다. 가져온 파일의 저작자와 라이선스는 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)에, 가져온 범위와 바꾼 점은 각 폴더의 `NOTICE.md`에 있습니다. 변경 이력은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
+이 저장소에서 직접 쓴 부분은 MIT 라이선스([LICENSE](LICENSE))를 따르고, 가져온 파일은 위 표의 라이선스를 따릅니다. BSD-3-Clause 전문은 `references/toss-harness/` 폴더에 함께 있습니다. 이 skill은 Viva Republica, Inc.가 만들거나 보증한 것이 아닙니다. 가져온 파일의 저작자와 라이선스는 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)에, 가져온 범위와 바꾼 점은 각 폴더의 `NOTICE.md`에 있습니다. 변경 이력은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
 
 ## English summary
 
-dadeumi is an Agent Skill that makes an AI assistant write Korean text the way a careful colleague would when someone else is going to read it. It walks through five steps — pick the document type, outline the structure, draft, strip AI-sounding phrasing, then tighten each sentence — and ships a script that measures how much the edit changed the original. One `skills/dadeumi/` folder runs in Claude Code (as a plugin), in claude.ai and Claude Desktop (as a plugin added from this repository, or by zip upload), and in Cursor, Codex CLI and ChatGPT Desktop (one shared skills directory). The whole repository is MIT licensed.
+dadeumi is an Agent Skill that makes an AI assistant write Korean text the way a careful colleague would when someone else is going to read it. It walks through five steps — pick the document type, outline the structure, draft, strip AI-sounding phrasing, then tighten each sentence — and ships a script that measures how much the edit changed the original. One `skills/dadeumi/` folder runs in Claude Code (as a plugin), in claude.ai and Claude Desktop (as a plugin added from this repository, or by zip upload), and in Cursor, Codex CLI and ChatGPT Desktop (one shared skills directory). It also polishes text the user already wrote, and handles app and web UI copy (button labels, error and empty states, permission notices) in a separate pass that collects the strings, checks them against writing principles, proposes rewrites, and changes only the ones the user approves. The parts written for this repository are MIT licensed; the files under `references/toss-harness/` are adapted from toss/apps-in-toss-harness under the BSD-3-Clause license (see THIRD-PARTY-NOTICES.md). This project is not made or endorsed by Viva Republica, Inc.

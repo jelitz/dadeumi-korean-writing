@@ -1,10 +1,17 @@
 name: eval
 
 # 발동·산출 eval. 저장소 secret ANTHROPIC_API_KEY가 있을 때만 돈다.
-# 케이스마다 Claude를 실제로 실행하므로 비용이 든다 (11케이스 × 3회, 상한 10 USD).
+# 케이스마다 Claude를 실제로 실행하므로 비용이 든다 (16케이스(A 14 · B 2) × 3회, 상한 합계 16 USD).
+# --allow-tools는 실행 전체에 적용되므로 Bash·Write가 필요한 flow 태그 케이스는 단계 B로 따로 돌린다.
 
 on:
   workflow_dispatch:
+    inputs:
+      stage:
+        description: "돌릴 단계 (all: A와 B, a: trigger·ux만, b: flow만)"
+        type: choice
+        options: [all, a, b]
+        default: all
   push:
     branches: [main]
     paths:
@@ -14,7 +21,8 @@ on:
 
 jobs:
   eval:
-    runs-on: ubuntu-latest
+    # 26.04 이미지에서는 아래 sysctl을 풀어도 sandbox 안의 셸이 setgroups 쓰기에서 막혔다 (2026-11-30).
+    runs-on: ubuntu-24.04
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
@@ -38,8 +46,8 @@ jobs:
       - run: npm i -g @anthropic-ai/claude-code
         if: steps.key.outputs.present == 'true'
 
-      - name: claude plugin eval
-        if: steps.key.outputs.present == 'true'
+      - name: claude plugin eval (A — trigger·ux, no shell)
+        if: steps.key.outputs.present == 'true' && inputs.stage != 'b'
         run: |
           mkdir -p evals/results
           claude plugin eval . \
@@ -49,15 +57,60 @@ jobs:
             --runs 3 \
             --concurrency 4 \
             --threshold 0.8 \
+            --tag trigger --tag ux \
+            --scaffold \
             --max-cost-usd 10 \
-            --json evals/results/ci-result.json \
-            --report evals/results/ci-report.html
+            --json evals/results/ci-result-a.json \
+            --report evals/results/ci-report-a.html
+
+      # 셸을 부여하는 실행은 sandbox(bubblewrap·socat)가 없으면 시작 전에 거부된다.
+      # Ubuntu 24.04 이후는 AppArmor가 bubblewrap에 필요한 비특권 user namespace를 막으므로 함께 푼다.
+      # 셸이 sandbox 안에서 실제로 도는지 비용 없이 먼저 확인한다. 실패하면 단계 B를 돌리지 않는다.
+      - name: Install sandbox dependencies for stage B
+        id: sandbox
+        if: ${{ !cancelled() && steps.key.outputs.present == 'true' && inputs.stage != 'a' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap socat
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --ro-bind / / --dev /dev --proc /proc --unshare-user -- unshare --user --map-root-user true
+          echo "sandbox preflight ok"
+
+      - name: claude plugin eval (B — flow, Bash·Write)
+        if: ${{ !cancelled() && steps.sandbox.outcome == 'success' }}
+        run: |
+          mkdir -p evals/results
+          claude plugin eval . \
+            --trust-plugin \
+            --no-publish \
+            --ablation none \
+            --runs 3 \
+            --concurrency 4 \
+            --threshold 0.8 \
+            --tag flow \
+            --allow-tools Bash Write \
+            --keep-temp \
+            --max-cost-usd 6 \
+            --json evals/results/ci-result-b.json \
+            --report evals/results/ci-report-b.html
 
       - uses: actions/upload-artifact@v4
         if: always() && steps.key.outputs.present == 'true'
         with:
           name: eval-results
           path: |
-            evals/results/ci-result.json
-            evals/results/ci-report.html
+            evals/results/ci-result-a.json
+            evals/results/ci-report-a.html
+            evals/results/ci-result-b.json
+            evals/results/ci-report-b.html
+          if-no-files-found: ignore
+
+      # 결과 JSON의 judge 증거는 trace 중간을 생략하므로, 단계 B의 trace 원본을 따로 올린다(--keep-temp).
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && steps.sandbox.outcome == 'success' }}
+        with:
+          name: eval-traces-b
+          path: /tmp/claude-eval-*/out/trace.jsonl
           if-no-files-found: ignore
